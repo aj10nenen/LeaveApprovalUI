@@ -1,0 +1,130 @@
+import { useState, useEffect } from 'react';
+import { Table, Tag, Button, Modal, Form, DatePicker, Input, message, Space } from 'antd';
+import api from '../api/axios';
+import { getCurrentUser } from '../auth';
+import { getErrorMessage } from '../api/errors';
+
+const statusColors = {
+  Pending: 'gold',
+  Approved: 'green',
+  Rejected: 'red',
+  Cancelled: 'default',
+};
+
+function Dashboard() {
+  const currentUser = getCurrentUser();
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [form] = Form.useForm();
+
+  const loadRequests = async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/LeaveRequests');
+      setRequests(res.data);
+    } catch (err) {
+      message.error('Failed to load leave requests.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadRequests();
+  }, []);
+
+  const handleCreate = async (values) => {
+    try {
+      await api.post('/LeaveRequests', {
+        startDate: values.startDate.format('YYYY-MM-DD'),
+        endDate: values.endDate.format('YYYY-MM-DD'),
+        reason: values.reason,
+      });
+      message.success('Leave request submitted.');
+      setModalOpen(false);
+      form.resetFields();
+      loadRequests();
+    } catch (err) {
+      message.error(getErrorMessage(err, 'Failed to submit request.'));
+    }
+  };
+
+  const handleAction = async (id, action) => {
+    try {
+      await api.post(`/LeaveRequests/${id}/${action}`, { note: '' });
+      message.success(`Request ${action}d.`);
+      loadRequests();
+    } catch (err) {
+      message.error(getErrorMessage(err, `Failed to ${action}.`));
+    }
+  };
+
+  const columns = [
+    { title: 'Id', dataIndex: 'id' },
+    { title: 'Requester', dataIndex: 'requesterName' },
+    { title: 'Start', dataIndex: 'startDate' },
+    { title: 'End', dataIndex: 'endDate' },
+    { title: 'Reason', dataIndex: 'reason' },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      render: (status) => <Tag color={statusColors[status]}>{status}</Tag>,
+    },
+    { title: 'Approver', dataIndex: 'approverName' },
+        {
+      title: 'Actions',
+      render: (_, record) => {
+        if (record.status !== 'Pending') return null;
+        const isOwner = currentUser?.id === record.requesterId;
+        const isSupervisor = currentUser?.role === 'Supervisor';
+        return (
+          <Space>
+            {isSupervisor && !isOwner && (
+              <>
+                <Button size="small" onClick={() => handleAction(record.id, 'approve')}>Approve</Button>
+                <Button size="small" onClick={() => handleAction(record.id, 'reject')}>Reject</Button>
+              </>
+            )}
+             {isOwner &&  (
+              <Button size="small" danger onClick={() => handleAction(record.id, 'cancel')}>Cancel</Button>
+            )}
+          </Space>
+        );
+      },
+    },
+  ];
+
+    return (
+    <>
+      <h2>Leave Requests</h2>
+      {currentUser?.role !== 'Admin' && (
+        <Button type="primary" onClick={() => setModalOpen(true)} style={{ marginBottom: 16 }}>
+          New Leave Request
+        </Button>
+      )}
+      <Table rowKey="id" columns={columns} dataSource={requests} loading={loading} />
+
+      <Modal
+        title="New Leave Request"
+        open={modalOpen}
+        onCancel={() => setModalOpen(false)}
+        onOk={() => form.submit()}
+      >
+        <Form form={form} layout="vertical" onFinish={handleCreate}>
+          <Form.Item label="Start Date" name="startDate" rules={[{ required: true }]}>
+            <DatePicker style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item label="End Date" name="endDate" rules={[{ required: true }]}>
+            <DatePicker style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item label="Reason" name="reason" rules={[{ required: true }]}>
+            <Input.TextArea />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </>
+  );
+}
+
+export default Dashboard;

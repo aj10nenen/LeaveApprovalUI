@@ -1,0 +1,170 @@
+import { useState, useEffect } from 'react';
+import { Navigate } from 'react-router-dom';
+import { Table, Tag, Button, Modal, Form, Input, Select, Popconfirm, message, Space } from 'antd';
+import api from '../api/axios';
+import { getCurrentUser } from '../auth';
+import {getErrorMessage} from '../api/errors';
+
+const ROLE_OPTIONS = [
+  { value: 0, label: 'Admin' },
+  { value: 1, label: 'Staff' },
+  { value: 2, label: 'Supervisor' },
+];
+const ROLE_VALUE = { Admin: 0, Staff: 1, Supervisor: 2 };
+const ROLE_COLOR = { Admin: 'red', Staff: 'blue', Supervisor: 'green' };
+
+function Users() {
+  const currentUser = getCurrentUser();
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [pwUser, setPwUser] = useState(null);
+  const [form] = Form.useForm();
+  const [pwForm] = Form.useForm();
+
+  const loadUsers = async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/User');
+      setUsers(res.data);
+    } catch {
+      message.error('Failed to load users.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  const openAdd = () => {
+    setEditing(null);
+    form.resetFields();
+    setFormOpen(true);
+  };
+
+  const openEdit = (user) => {
+    setEditing(user);
+    form.setFieldsValue({
+      fullName: user.fullName,
+      email: user.email,
+      role: ROLE_VALUE[user.role],
+    });
+    setFormOpen(true);
+  };
+
+  const handleSave = async (values) => {
+    try {
+      if (editing) {
+        await api.put(`/User/${editing.id}`, values);
+        message.success('User updated.');
+      } else {
+        await api.post('/User', values);
+        message.success('User created.');
+      }
+      setFormOpen(false);
+      loadUsers();
+    } catch (err) {
+      message.error(getErrorMessage(err, 'Failed to save user.'));
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await api.delete(`/User/${id}`);
+      message.success('User deleted.');
+      loadUsers();
+    } catch (err) {
+      message.error(getErrorMessage(err, 'Failed to delete user.'));
+    }
+  };
+
+  const handleSetPassword = async (values) => {
+    try {
+      await api.post(`/User/${pwUser.id}/set-password`, { newPassword: values.newPassword });
+      message.success('Password updated.');
+      setPwUser(null);
+    } catch (err) {
+      message.error(getErrorMessage(err, 'Failed to set password.'));
+    }
+  };
+
+  const columns = [
+    { title: 'Id', dataIndex: 'id' },
+    { title: 'Name', dataIndex: 'fullName' },
+    { title: 'Email', dataIndex: 'email' },
+    {
+      title: 'Role',
+      dataIndex: 'role',
+      render: (role) => <Tag color={ROLE_COLOR[role]}>{role}</Tag>,
+    },
+    {
+      title: 'Actions',
+      render: (_, record) => (
+        <Space>
+          <Button size="small" onClick={() => openEdit(record)}>Edit</Button>
+          <Button size="small" onClick={() => setPwUser(record)}>Set Password</Button>
+          <Popconfirm title="Delete this user?" onConfirm={() => handleDelete(record.id)}>
+            <Button size="small" danger disabled={record.id === currentUser?.id}>Delete</Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
+  if (currentUser?.role !== 'Admin') return <Navigate to="/" replace />;
+
+  return (
+    <>
+      <h2>Users</h2>
+      <Button type="primary" onClick={openAdd} style={{ marginBottom: 16 }}>
+        Add User
+      </Button>
+      <Table rowKey="id" columns={columns} dataSource={users} loading={loading} />
+
+      <Modal
+        title={editing ? 'Edit User' : 'Add User'}
+        open={formOpen}
+        forceRender
+        onCancel={() => setFormOpen(false)}
+        onOk={() => form.submit()}
+      >
+        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Form.Item label="Full Name" name="fullName" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item label="Email" name="email" rules={[{ required: true, type: 'email' }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item label="Role" name="role" rules={[{ required: true }]}>
+            <Select options={ROLE_OPTIONS} />
+          </Form.Item>
+          {!editing && (
+            <Form.Item label="Password" name="password" rules={[{ required: true, min: 8 }]}>
+              <Input.Password />
+            </Form.Item>
+          )}
+        </Form>
+      </Modal>
+
+      <Modal
+        title={`Set password: ${pwUser?.fullName ?? ''}`}
+        open={!!pwUser}
+        forceRender
+        afterClose={() => pwForm.resetFields()}
+        onCancel={() => setPwUser(null)}
+        onOk={() => pwForm.submit()}
+      >
+        <Form form={pwForm} layout="vertical" onFinish={handleSetPassword}>
+          <Form.Item label="New Password" name="newPassword" rules={[{ required: true, min: 8 }]}>
+            <Input.Password />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </>
+  );
+}
+
+export default Users;
