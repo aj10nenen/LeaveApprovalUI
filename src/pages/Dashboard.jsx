@@ -111,16 +111,41 @@ function Dashboard() {
         onCancel={() => setModalOpen(false)}
         onOk={() => form.submit()}
       >
-        <Form form={form} layout="vertical" onFinish={handleCreate}>
-          <Form.Item label="Start Date" name="startDate" rules={[{ required: true }]}>
-            <DatePicker style={{ width: '100%' }} />
-          </Form.Item>
-          <Form.Item label="End Date" name="endDate" rules={[{ required: true }]}>
-            <DatePicker style={{ width: '100%' }} />
-          </Form.Item>
-          <Form.Item label="Reason" name="reason" rules={[{ required: true }]}>
-            <Input.TextArea />
-          </Form.Item>
+      <Form form={form} layout="vertical" onFinish={handleCreate}>
+
+        <Form.Item
+         label="Start Date"
+         name="startDate"
+         rules={[{ required: true, message: 'Please select a start date'  }]}>
+        <DatePicker style={{ width: '100%' }} inputReadOnly placeholder="Pick a date" />
+        </Form.Item>
+
+        <Form.Item
+         label="End Date"
+         name="endDate"
+         dependencies={['startDate']}
+         rules={[
+          { required: true, message: 'Please select an end date' },
+          ({getFieldValue}) => ({
+            validator(_, value) {
+              const start = getFieldValue('startDate');
+              if (!value || !start || !value.isBefore(start, 'day')) 
+                return Promise.resolve();              
+                return Promise.reject(new Error('End date cannot be earlier than start date.'));            },
+          }),
+        ]}
+        >
+          <DatePicker style={{ width: '100%' }} inputReadOnly placeholder="Pick a date" />
+        </Form.Item>
+
+       <Form.Item
+         label="Reason"
+         name="reason"
+         rules={[{ required: true, whitespace: true, message: 'Please enter a reason'  },
+          { max: 500, message: 'Reason must be 500 characters or less.' }         ]}>
+        <Input.TextArea showCount maxLength={500} />
+        </Form.Item>
+
         </Form>
       </Modal>
     </>

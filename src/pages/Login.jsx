@@ -30,11 +30,18 @@ function Login() {
       <Card style={{ width: 360 }}>
         <Title level={3} style={{ textAlign: 'center' }}>Leave Approval Login</Title>
         {error && <Alert message={error} type="error" showIcon style={{ marginBottom: 16 }} />}
+
         <Form layout="vertical" onFinish={onFinish}>
-          <Form.Item label="Email" name="email" rules={[{ required: true, type: 'email' }]}>
+
+          <Form.Item label="Email" name="email"
+            rules={[
+              { required: true, message: 'Please enter your email.' },
+              { type: 'email', message: 'Please enter a valid email.' },
+            ]}>
             <Input />
           </Form.Item>
-          <Form.Item label="Password" name="password" rules={[{ required: true }]}>
+          <Form.Item label="Password" name="password"
+            rules={[{ required: true, message: 'Please enter your password.' }]}>
             <Input.Password />
           </Form.Item>
           <Form.Item>
@@ -42,6 +49,7 @@ function Login() {
               Login
             </Button>
           </Form.Item>
+          
         </Form>
       </Card>
     </div>

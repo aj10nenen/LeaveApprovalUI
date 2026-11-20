@@ -132,19 +132,42 @@ function Users() {
         onOk={() => form.submit()}
       >
         <Form form={form} layout="vertical" onFinish={handleSave}>
-          <Form.Item label="Full Name" name="fullName" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item label="Email" name="email" rules={[{ required: true, type: 'email' }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item label="Role" name="role" rules={[{ required: true }]}>
-            <Select options={ROLE_OPTIONS} />
-          </Form.Item>
-          {!editing && (
-            <Form.Item label="Password" name="password" rules={[{ required: true, min: 8 }]}>
-              <Input.Password />
+          
+            <Form.Item label= "Full Name" name="fullName" 
+              rules={[
+                { required: true, whitespace: true, message: 'Please enter a full name' },
+                { min: 2, max: 100, message: 'Full name must be between 2 and 100 characters.' }
+                ]}>
+                  <Input />
             </Form.Item>
+            
+            <Form.Item label= "Email" name="email" 
+              rules={[
+                { required: true, whitespace: true, message: 'Please enter an email' },
+                { type: 'email', message: 'Please enter a valid email' },
+                { max: 256, message: 'Email must be 256 characters or less.' }
+          ]}>
+                  <Input />
+            </Form.Item>
+
+            <Form.Item label= "Role" name="role" 
+              rules={[
+                { required: true, message: 'Please enter a role' },
+
+                ]}>
+                  <Select options={ROLE_OPTIONS} />
+            </Form.Item>
+
+            {!editing && (
+              <Form.Item
+                label="Password" name="password"
+                rules={[
+                  { required: true, whitespace: true, message: 'Please enter a password' },
+                  { min: 8, max: 100, message: 'Password must be 8 to 100 characters.' } 
+                ]}> 
+                <Input.Password />
+              </Form.Item>
+              
           )}
         </Form>
       </Modal>
@@ -158,9 +181,16 @@ function Users() {
         onOk={() => pwForm.submit()}
       >
         <Form form={pwForm} layout="vertical" onFinish={handleSetPassword}>
-          <Form.Item label="New Password" name="newPassword" rules={[{ required: true, min: 8 }]}>
+          
+          <Form.Item label="New Password" name="newPassword"
+           rules={[
+            { required: true, message: 'Please enter a new password' },
+            { min: 8, max: 100, message: 'Password must be 8 to 100 characters.' }
+          ]}>
             <Input.Password />
           </Form.Item>
+
+
         </Form>
       </Modal>
     </>
