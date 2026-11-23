@@ -3,6 +3,7 @@ import { Table, Tag, Button, Modal, Form, DatePicker, Input, message, Space } fr
 import api from '../api/axios';
 import { getCurrentUser } from '../auth';
 import { getErrorMessage } from '../api/errors';
+import dayjs from 'dayjs';
 
 const statusColors = {
   Pending: 'gold',
@@ -63,6 +64,7 @@ function Dashboard() {
   const columns = [
     { title: 'Id', dataIndex: 'id' },
     { title: 'Requester', dataIndex: 'requesterName' },
+    { title: 'Date Filed', dataIndex: 'createdAt', width: 180, render: (value) => dayjs(value).format('YYYY-MM-DD hh:mm A'),},
     { title: 'Start', dataIndex: 'startDate' },
     { title: 'End', dataIndex: 'endDate' },
     { title: 'Reason', dataIndex: 'reason' },

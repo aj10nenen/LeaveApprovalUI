@@ -4,6 +4,7 @@ import { Table, Tag, Button, Modal, Form, Input, Select, Popconfirm, message, Sp
 import api from '../api/axios';
 import { getCurrentUser } from '../auth';
 import {getErrorMessage} from '../api/errors';
+import dayjs from 'dayjs';
 
 const ROLE_OPTIONS = [
   { value: 0, label: 'Admin' },
@@ -99,6 +100,18 @@ function Users() {
       title: 'Role',
       dataIndex: 'role',
       render: (role) => <Tag color={ROLE_COLOR[role]}>{role}</Tag>,
+    },
+    {
+      title: 'Date Created',
+      dataIndex: 'createdAt',
+      width: 180,
+      render: (value) => dayjs(value).format('YYYY-MM-DD hh:mm A'),
+    },
+    {
+      title: 'Last Update',
+      dataIndex: 'updatedAt',
+      width: 180,
+      render: (value) => (value ?dayjs(value).format('YYYY-MM-DD hh:mm A'): '-')  ,
     },
     {
       title: 'Actions',
