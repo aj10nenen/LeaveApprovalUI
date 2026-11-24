@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Table, Tag, Button, Modal, Form, DatePicker, Input, message, Space } from 'antd';
+import { Table, Tag, Button, Modal, Form, DatePicker, Input, Select, message, Space } from 'antd';
 import api from '../api/axios';
 import { getCurrentUser } from '../auth';
 import { getErrorMessage } from '../api/errors';
@@ -11,6 +11,14 @@ const statusColors = {
   Rejected: 'red',
   Cancelled: 'default',
 };
+
+const LEAVE_TYPES = [
+  { value: 0, name: 'Vacation',  label: 'VL - Vacation Leave' },
+  { value: 1, name: 'Sick',      label: 'SL - Sick Leave' },
+  { value: 2, name: 'Emergency', label: 'EL - Emergency Leave' },
+  { value: 3, name: 'Personal',  label: 'PL - Personal Leave' },
+];
+
 
 function Dashboard() {
   const currentUser = getCurrentUser();
@@ -38,9 +46,10 @@ function Dashboard() {
   const handleCreate = async (values) => {
     try {
       await api.post('/LeaveRequests', {
+        leaveType: values.leaveType,
         startDate: values.startDate.format('YYYY-MM-DD'),
         endDate: values.endDate.format('YYYY-MM-DD'),
-        reason: values.reason,
+        reason: values.reason,        
       });
       message.success('Leave request submitted.');
       setModalOpen(false);
@@ -64,6 +73,7 @@ function Dashboard() {
   const columns = [
     { title: 'Id', dataIndex: 'id' },
     { title: 'Requester', dataIndex: 'requesterName' },
+    { title: 'Leave Type', dataIndex: 'leaveType', render: (type) => LEAVE_TYPES.find(t => t.name === type)?.label || type },
     { title: 'Date Filed', dataIndex: 'createdAt', width: 180, render: (value) => dayjs(value).format('YYYY-MM-DD hh:mm A'),},
     { title: 'Start', dataIndex: 'startDate' },
     { title: 'End', dataIndex: 'endDate' },
@@ -114,6 +124,13 @@ function Dashboard() {
         onOk={() => form.submit()}
       >
       <Form form={form} layout="vertical" onFinish={handleCreate}>
+
+        <Form.Item
+         label="Leave Type"
+         name="leaveType"
+         rules={[{ required: true, message: 'Please select a leave type'  }]}>
+          <Select options={LEAVE_TYPES} placeholder="Select a leave type" />
+        </Form.Item>
 
         <Form.Item
          label="Start Date"
