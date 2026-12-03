@@ -71,7 +71,7 @@ function Dashboard() {
   };
 
   const columns = [
-    { title: 'Id', dataIndex: 'id' },
+    { title: 'Req No.', dataIndex: 'id', render : (id) => `LR-${String(id).padStart(6, '0')}` },
     { title: 'Requester', dataIndex: 'requesterName' },
     { title: 'Leave Type', dataIndex: 'leaveType', render: (type) => LEAVE_TYPES.find(t => t.name === type)?.label || type },
     { title: 'Date Filed', dataIndex: 'createdAt', width: 180, render: (value) => dayjs(value).format('YYYY-MM-DD hh:mm A'),},
