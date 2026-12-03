@@ -85,7 +85,7 @@ function Dashboard() {
     },
     { title: 'Approver', dataIndex: 'approverName' },
         {
-      title: 'Actions',
+      title: 'Actions', key: 'actions', 
       render: (_, record) => {
         if (record.status !== 'Pending') return null;
         const isOwner = currentUser?.id === record.requesterId;
@@ -105,7 +105,7 @@ function Dashboard() {
         );
       },
     },
-  ];
+  ].filter((col) => !(currentUser?.role === 'Admin' && col.key === 'actions')); // Hide action column for admins
 
     return (
     <>
