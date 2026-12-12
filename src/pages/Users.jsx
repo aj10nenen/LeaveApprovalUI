@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Table, Tag, Button, Modal, Form, Input, Select, Popconfirm, message, Space } from 'antd';
+import { Table, Tag, Button, Modal, Form, Input, Select, Popconfirm, message, Space, Card, Avatar } from 'antd';
+import { UserAddOutlined, EditOutlined, KeyOutlined, DeleteOutlined } from '@ant-design/icons';
 import api from '../api/axios';
 import { getCurrentUser } from '../auth';
 import {getErrorMessage} from '../api/errors';
@@ -94,8 +95,18 @@ function Users() {
 
   const columns = [
     { title: 'Id', dataIndex: 'id' },
-    { title: 'Name', dataIndex: 'fullName' },
-    { title: 'Email', dataIndex: 'email' },
+    {
+      title: 'Name',
+      dataIndex: 'fullName',
+      render: (name) => (
+        <Space>
+          <Avatar size="small" style={{ backgroundColor: '#4f46e5' }}>
+            {name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()}
+          </Avatar>
+          {name}
+        </Space>
+      ),
+    },    { title: 'Email', dataIndex: 'email' },
     {
       title: 'Role',
       dataIndex: 'role',
@@ -117,10 +128,10 @@ function Users() {
       title: 'Actions',
       render: (_, record) => (
         <Space>
-          <Button size="small" onClick={() => openEdit(record)}>Edit</Button>
-          <Button size="small" onClick={() => setPwUser(record)}>Set Password</Button>
+          <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(record)}>Edit</Button>
+          <Button size="small" icon={<KeyOutlined />} onClick={() => setPwUser(record)}>Set Password</Button>
           <Popconfirm title="Delete this user?" onConfirm={() => handleDelete(record.id)}>
-            <Button size="small" danger disabled={record.id === currentUser?.id}>Delete</Button>
+            <Button size="small" danger icon={<DeleteOutlined />} disabled={record.id === currentUser?.id}>Delete</Button>
           </Popconfirm>
         </Space>
       ),
@@ -131,11 +142,24 @@ function Users() {
 
   return (
     <>
-      <h2>Users</h2>
-      <Button type="primary" onClick={openAdd} style={{ marginBottom: 16 }}>
-        Add User
-      </Button>
-      <Table rowKey="id" columns={columns} dataSource={users} loading={loading} />
+            <h2 style={{ marginTop: 0 }}>Users</h2>
+
+      <Card
+        title="All users"
+        extra={
+          <Button type="primary" icon={<UserAddOutlined />} onClick={openAdd}>
+            Add User
+          </Button>
+        }
+      >
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={users}
+          loading={loading}
+          scroll={{ x: 'max-content' }}
+        />
+      </Card>
 
       <Modal
         title={editing ? 'Edit User' : 'Add User'}

@@ -1,5 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Table, Tag, Button, Modal, Form, DatePicker, Input, Select, message, Space } from 'antd';
+import { Table, Tag, Button, Modal, Form, DatePicker, Input, Select, message, Space, Card, Row, Col, Statistic } from 'antd';
+import {
+  PlusOutlined,
+  ClockCircleOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  StopOutlined,
+} from '@ant-design/icons';
 import api from '../api/axios';
 import { getCurrentUser } from '../auth';
 import { getErrorMessage } from '../api/errors';
@@ -19,12 +26,20 @@ const LEAVE_TYPES = [
   { value: 3, name: 'Personal',  label: 'PL - Personal Leave' },
 ];
 
+const SUMMARY = [
+  { status: 'Pending',   icon: <ClockCircleOutlined />, color: '#faad14' },
+  { status: 'Approved',  icon: <CheckCircleOutlined />, color: '#52c41a' },
+  { status: 'Rejected',  icon: <CloseCircleOutlined />, color: '#ff4d4f' },
+  { status: 'Cancelled', icon: <StopOutlined />,        color: '#8c8c8c' },
+];
+
 
 function Dashboard() {
   const currentUser = getCurrentUser();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('All');
   const [form] = Form.useForm();
 
   const loadRequests = async () => {
@@ -107,15 +122,58 @@ function Dashboard() {
     },
   ].filter((col) => !(currentUser?.role === 'Admin' && col.key === 'actions')); // Hide action column for admins
 
+  // Count requests per status, e.g. { Pending: 6, Approved: 14 }
+  const counts = requests.reduce((acc, r) => {
+    acc[r.status] = (acc[r.status] || 0) + 1;
+    return acc;
+  }, {});
+
+  const visibleRequests =
+    statusFilter === 'All' ? requests : requests.filter((r) => r.status === statusFilter);
+
+
+  
     return (
     <>
-      <h2>Leave Requests</h2>
-      {currentUser?.role !== 'Admin' && (
-        <Button type="primary" onClick={() => setModalOpen(true)} style={{ marginBottom: 16 }}>
-          New Leave Request
-        </Button>
-      )}
-      <Table rowKey="id" columns={columns} dataSource={requests} loading={loading} />
+            <h2 style={{ marginTop: 0 }}>Leave Requests</h2>
+
+      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+        {SUMMARY.map((s) => (
+          <Col xs={12} md={6} key={s.status}>
+            <Card
+              hoverable
+              onClick={() => setStatusFilter(statusFilter === s.status ? 'All' : s.status)}
+              style={statusFilter === s.status ? { borderColor: s.color } : undefined}
+            >
+              <Statistic
+                title={s.status}
+                value={counts[s.status] || 0}
+                prefix={<span style={{ color: s.color }}>{s.icon}</span>}
+              />
+            </Card>
+          </Col>
+        ))}
+      </Row>
+
+      <Card
+        title={statusFilter === 'All' ? 'All requests' : `${statusFilter} requests`}
+        
+        extra={
+          currentUser?.role !== 'Admin' && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
+              New Leave Request
+            </Button>
+          )
+        }
+      >
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={visibleRequests}
+          loading={loading}
+          scroll={{ x: 'max-content' }}
+        />
+      </Card>
 
       <Modal
         title="New Leave Request"
