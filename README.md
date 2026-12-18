@@ -36,8 +36,12 @@ It is the frontend of [LeaveApprovalApi](https://github.com/aj10nenen/LeaveAppro
 npm install
 ```
 
-### 2. Check the API address
-`.env.development` has the address of the API:
+### 2. Set the API address
+Copy the example settings file:
+```powershell
+Copy-Item .env.example .env.development
+```
+It has the address of the API:
 ```
 VITE_API_URL=https://localhost:7211/api
 ```

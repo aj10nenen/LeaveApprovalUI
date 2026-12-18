@@ -20,43 +20,41 @@ const statusColors = {
 };
 
 const LEAVE_TYPES = [
-  { value: 0, name: 'Vacation',  label: 'VL - Vacation Leave' },
-  { value: 1, name: 'Sick',      label: 'SL - Sick Leave' },
+  { value: 0, name: 'Vacation', label: 'VL - Vacation Leave' },
+  { value: 1, name: 'Sick', label: 'SL - Sick Leave' },
   { value: 2, name: 'Emergency', label: 'EL - Emergency Leave' },
-  { value: 3, name: 'Personal',  label: 'PL - Personal Leave' },
+  { value: 3, name: 'Personal', label: 'PL - Personal Leave' },
 ];
 
 const SUMMARY = [
-  { status: 'Pending',   icon: <ClockCircleOutlined />, color: '#faad14' },
-  { status: 'Approved',  icon: <CheckCircleOutlined />, color: '#52c41a' },
-  { status: 'Rejected',  icon: <CloseCircleOutlined />, color: '#ff4d4f' },
-  { status: 'Cancelled', icon: <StopOutlined />,        color: '#8c8c8c' },
+  { status: 'Pending', icon: <ClockCircleOutlined />, color: '#faad14' },
+  { status: 'Approved', icon: <CheckCircleOutlined />, color: '#52c41a' },
+  { status: 'Rejected', icon: <CloseCircleOutlined />, color: '#ff4d4f' },
+  { status: 'Cancelled', icon: <StopOutlined />, color: '#8c8c8c' },
 ];
 
 
 function Dashboard() {
   const currentUser = getCurrentUser();
   const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState('All');
   const [form] = Form.useForm();
 
-  const loadRequests = async () => {
+  // Bumping reloadKey makes the effect below fetch the requests again
+  const [reloadKey, setReloadKey] = useState(0);
+  const loadRequests = () => {
     setLoading(true);
-    try {
-      const res = await api.get('/LeaveRequests');
-      setRequests(res.data);
-    } catch (err) {
-      message.error('Failed to load leave requests.');
-    } finally {
-      setLoading(false);
-    }
+    setReloadKey((k) => k + 1);
   };
 
   useEffect(() => {
-    loadRequests();
-  }, []);
+    api.get('/LeaveRequests')
+      .then((res) => setRequests(res.data))
+      .catch(() => message.error('Failed to load leave requests.'))
+      .finally(() => setLoading(false));
+  }, [reloadKey]);
 
   const handleCreate = async (values) => {
     try {
@@ -64,7 +62,7 @@ function Dashboard() {
         leaveType: values.leaveType,
         startDate: values.startDate.format('YYYY-MM-DD'),
         endDate: values.endDate.format('YYYY-MM-DD'),
-        reason: values.reason,        
+        reason: values.reason,
       });
       message.success('Leave request submitted.');
       setModalOpen(false);
@@ -86,10 +84,10 @@ function Dashboard() {
   };
 
   const columns = [
-    { title: 'Req No.', dataIndex: 'id', render : (id) => `LR-${String(id).padStart(6, '0')}` },
+    { title: 'Req No.', dataIndex: 'id', render: (id) => `LR-${String(id).padStart(6, '0')}` },
     { title: 'Requester', dataIndex: 'requesterName' },
     { title: 'Leave Type', dataIndex: 'leaveType', render: (type) => LEAVE_TYPES.find(t => t.name === type)?.label || type },
-    { title: 'Date Filed', dataIndex: 'createdAt', width: 180, render: (value) => dayjs(value).format('YYYY-MM-DD hh:mm A'),},
+    { title: 'Date Filed', dataIndex: 'createdAt', width: 180, render: (value) => dayjs(value).format('YYYY-MM-DD hh:mm A'), },
     { title: 'Start', dataIndex: 'startDate' },
     { title: 'End', dataIndex: 'endDate' },
     { title: 'Reason', dataIndex: 'reason' },
@@ -99,8 +97,8 @@ function Dashboard() {
       render: (status) => <Tag color={statusColors[status]}>{status}</Tag>,
     },
     { title: 'Approver', dataIndex: 'approverName' },
-        {
-      title: 'Actions', key: 'actions', 
+    {
+      title: 'Actions', key: 'actions',
       render: (_, record) => {
         if (record.status !== 'Pending') return null;
         const isOwner = currentUser?.id === record.requesterId;
@@ -113,7 +111,7 @@ function Dashboard() {
                 <Button size="small" onClick={() => handleAction(record.id, 'reject')}>Reject</Button>
               </>
             )}
-             {isOwner &&  (
+            {isOwner && (
               <Button size="small" danger onClick={() => handleAction(record.id, 'cancel')}>Cancel</Button>
             )}
           </Space>
@@ -132,10 +130,10 @@ function Dashboard() {
     statusFilter === 'All' ? requests : requests.filter((r) => r.status === statusFilter);
 
 
-  
-    return (
+
+  return (
     <>
-            <h2 style={{ marginTop: 0 }}>Leave Requests</h2>
+      <h2 style={{ marginTop: 0 }}>Leave Requests</h2>
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         {SUMMARY.map((s) => (
@@ -157,7 +155,7 @@ function Dashboard() {
 
       <Card
         title={statusFilter === 'All' ? 'All requests' : `${statusFilter} requests`}
-        
+
         extra={
           currentUser?.role !== 'Admin' && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
@@ -181,47 +179,48 @@ function Dashboard() {
         onCancel={() => setModalOpen(false)}
         onOk={() => form.submit()}
       >
-      <Form form={form} layout="vertical" onFinish={handleCreate}>
+        <Form form={form} layout="vertical" onFinish={handleCreate}>
 
-        <Form.Item
-         label="Leave Type"
-         name="leaveType"
-         rules={[{ required: true, message: 'Please select a leave type'  }]}>
-          <Select options={LEAVE_TYPES} placeholder="Select a leave type" />
-        </Form.Item>
+          <Form.Item
+            label="Leave Type"
+            name="leaveType"
+            rules={[{ required: true, message: 'Please select a leave type' }]}>
+            <Select options={LEAVE_TYPES} placeholder="Select a leave type" />
+          </Form.Item>
 
-        <Form.Item
-         label="Start Date"
-         name="startDate"
-         rules={[{ required: true, message: 'Please select a start date'  }]}>
-        <DatePicker style={{ width: '100%' }} inputReadOnly placeholder="Pick a date" />
-        </Form.Item>
+          <Form.Item
+            label="Start Date"
+            name="startDate"
+            rules={[{ required: true, message: 'Please select a start date' }]}>
+            <DatePicker style={{ width: '100%' }} inputReadOnly placeholder="Pick a date" />
+          </Form.Item>
 
-        <Form.Item
-         label="End Date"
-         name="endDate"
-         dependencies={['startDate']}
-         rules={[
-          { required: true, message: 'Please select an end date' },
-          ({getFieldValue}) => ({
-            validator(_, value) {
-              const start = getFieldValue('startDate');
-              if (!value || !start || !value.isBefore(start, 'day')) 
-                return Promise.resolve();              
-                return Promise.reject(new Error('End date cannot be earlier than start date.'));            },
-          }),
-        ]}
-        >
-          <DatePicker style={{ width: '100%' }} inputReadOnly placeholder="Pick a date" />
-        </Form.Item>
+          <Form.Item
+            label="End Date"
+            name="endDate"
+            dependencies={['startDate']}
+            rules={[
+              { required: true, message: 'Please select an end date' },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  const start = getFieldValue('startDate');
+                  if (!value || !start || !value.isBefore(start, 'day'))
+                    return Promise.resolve();
+                  return Promise.reject(new Error('End date cannot be earlier than start date.'));
+                },
+              }),
+            ]}
+          >
+            <DatePicker style={{ width: '100%' }} inputReadOnly placeholder="Pick a date" />
+          </Form.Item>
 
-       <Form.Item
-         label="Reason"
-         name="reason"
-         rules={[{ required: true, whitespace: true, message: 'Please enter a reason'  },
-          { max: 500, message: 'Reason must be 500 characters or less.' }         ]}>
-        <Input.TextArea showCount maxLength={500} />
-        </Form.Item>
+          <Form.Item
+            label="Reason"
+            name="reason"
+            rules={[{ required: true, whitespace: true, message: 'Please enter a reason' },
+            { max: 500, message: 'Reason must be 500 characters or less.' }]}>
+            <Input.TextArea showCount maxLength={500} />
+          </Form.Item>
 
         </Form>
       </Modal>

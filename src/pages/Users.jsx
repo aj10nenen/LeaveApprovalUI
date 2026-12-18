@@ -4,7 +4,7 @@ import { Table, Tag, Button, Modal, Form, Input, Select, Popconfirm, message, Sp
 import { UserAddOutlined, EditOutlined, KeyOutlined, DeleteOutlined } from '@ant-design/icons';
 import api from '../api/axios';
 import { getCurrentUser } from '../auth';
-import {getErrorMessage} from '../api/errors';
+import { getErrorMessage } from '../api/errors';
 import dayjs from 'dayjs';
 
 const ROLE_OPTIONS = [
@@ -18,28 +18,26 @@ const ROLE_COLOR = { Admin: 'red', Staff: 'blue', Supervisor: 'green' };
 function Users() {
   const currentUser = getCurrentUser();
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [pwUser, setPwUser] = useState(null);
   const [form] = Form.useForm();
   const [pwForm] = Form.useForm();
 
-  const loadUsers = async () => {
+  // Bumping reloadKey makes the effect below fetch the users again
+  const [reloadKey, setReloadKey] = useState(0);
+  const loadUsers = () => {
     setLoading(true);
-    try {
-      const res = await api.get('/User');
-      setUsers(res.data);
-    } catch {
-      message.error('Failed to load users.');
-    } finally {
-      setLoading(false);
-    }
+    setReloadKey((k) => k + 1);
   };
 
   useEffect(() => {
-    loadUsers();
-  }, []);
+    api.get('/User')
+      .then((res) => setUsers(res.data))
+      .catch(() => message.error('Failed to load users.'))
+      .finally(() => setLoading(false));
+  }, [reloadKey]);
 
   const openAdd = () => {
     setEditing(null);
@@ -106,7 +104,7 @@ function Users() {
           {name}
         </Space>
       ),
-    },    { title: 'Email', dataIndex: 'email' },
+    }, { title: 'Email', dataIndex: 'email' },
     {
       title: 'Role',
       dataIndex: 'role',
@@ -122,7 +120,7 @@ function Users() {
       title: 'Last Update',
       dataIndex: 'updatedAt',
       width: 180,
-      render: (value) => (value ?dayjs(value).format('YYYY-MM-DD hh:mm A'): '-')  ,
+      render: (value) => (value ? dayjs(value).format('YYYY-MM-DD hh:mm A') : '-'),
     },
     {
       title: 'Actions',
@@ -142,7 +140,7 @@ function Users() {
 
   return (
     <>
-            <h2 style={{ marginTop: 0 }}>Users</h2>
+      <h2 style={{ marginTop: 0 }}>Users</h2>
 
       <Card
         title="All users"
@@ -169,42 +167,42 @@ function Users() {
         onOk={() => form.submit()}
       >
         <Form form={form} layout="vertical" onFinish={handleSave}>
-          
-            <Form.Item label= "Full Name" name="fullName" 
+
+          <Form.Item label="Full Name" name="fullName"
+            rules={[
+              { required: true, whitespace: true, message: 'Please enter a full name' },
+              { min: 2, max: 100, message: 'Full name must be between 2 and 100 characters.' }
+            ]}>
+            <Input />
+          </Form.Item>
+
+          <Form.Item label="Email" name="email"
+            rules={[
+              { required: true, whitespace: true, message: 'Please enter an email' },
+              { type: 'email', message: 'Please enter a valid email' },
+              { max: 256, message: 'Email must be 256 characters or less.' }
+            ]}>
+            <Input />
+          </Form.Item>
+
+          <Form.Item label="Role" name="role"
+            rules={[
+              { required: true, message: 'Please enter a role' },
+
+            ]}>
+            <Select options={ROLE_OPTIONS} />
+          </Form.Item>
+
+          {!editing && (
+            <Form.Item
+              label="Password" name="password"
               rules={[
-                { required: true, whitespace: true, message: 'Please enter a full name' },
-                { min: 2, max: 100, message: 'Full name must be between 2 and 100 characters.' }
-                ]}>
-                  <Input />
-            </Form.Item>
-            
-            <Form.Item label= "Email" name="email" 
-              rules={[
-                { required: true, whitespace: true, message: 'Please enter an email' },
-                { type: 'email', message: 'Please enter a valid email' },
-                { max: 256, message: 'Email must be 256 characters or less.' }
-          ]}>
-                  <Input />
+                { required: true, whitespace: true, message: 'Please enter a password' },
+                { min: 8, max: 100, message: 'Password must be 8 to 100 characters.' }
+              ]}>
+              <Input.Password />
             </Form.Item>
 
-            <Form.Item label= "Role" name="role" 
-              rules={[
-                { required: true, message: 'Please enter a role' },
-
-                ]}>
-                  <Select options={ROLE_OPTIONS} />
-            </Form.Item>
-
-            {!editing && (
-              <Form.Item
-                label="Password" name="password"
-                rules={[
-                  { required: true, whitespace: true, message: 'Please enter a password' },
-                  { min: 8, max: 100, message: 'Password must be 8 to 100 characters.' } 
-                ]}> 
-                <Input.Password />
-              </Form.Item>
-              
           )}
         </Form>
       </Modal>
@@ -218,12 +216,12 @@ function Users() {
         onOk={() => pwForm.submit()}
       >
         <Form form={pwForm} layout="vertical" onFinish={handleSetPassword}>
-          
+
           <Form.Item label="New Password" name="newPassword"
-           rules={[
-            { required: true, message: 'Please enter a new password' },
-            { min: 8, max: 100, message: 'Password must be 8 to 100 characters.' }
-          ]}>
+            rules={[
+              { required: true, message: 'Please enter a new password' },
+              { min: 8, max: 100, message: 'Password must be 8 to 100 characters.' }
+            ]}>
             <Input.Password />
           </Form.Item>
 
