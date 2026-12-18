@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Table, Tag, Button, Modal, Form, Input, Select, Popconfirm, message, Space, Card, Avatar } from 'antd';
+import { Table, Tag, Button, Modal, Form, Input, Select, Popconfirm, message, Space, Card, Avatar, DatePicker } from 'antd';
 import { UserAddOutlined, EditOutlined, KeyOutlined, DeleteOutlined } from '@ant-design/icons';
 import api from '../api/axios';
 import { getCurrentUser } from '../auth';
@@ -51,17 +51,20 @@ function Users() {
       fullName: user.fullName,
       email: user.email,
       role: ROLE_VALUE[user.role],
+      hireDate: user.hireDate ? dayjs(user.hireDate) : null,
     });
     setFormOpen(true);
   };
 
   const handleSave = async (values) => {
+    // The API expects the date as "YYYY-MM-DD"
+    const body = { ...values, hireDate: values.hireDate.format('YYYY-MM-DD') };
     try {
       if (editing) {
-        await api.put(`/User/${editing.id}`, values);
+        await api.put(`/User/${editing.id}`, body);
         message.success('User updated.');
       } else {
-        await api.post('/User', values);
+        await api.post('/User', body);
         message.success('User created.');
       }
       setFormOpen(false);
@@ -109,6 +112,11 @@ function Users() {
       title: 'Role',
       dataIndex: 'role',
       render: (role) => <Tag color={ROLE_COLOR[role]}>{role}</Tag>,
+    },
+    {
+      title: 'Hire Date',
+      dataIndex: 'hireDate',
+      render: (value, record) => (value ? `${value} (${record.yearsOfService} yr)` : '-'),
     },
     {
       title: 'Date Created',
@@ -193,6 +201,12 @@ function Users() {
             <Select options={ROLE_OPTIONS} />
           </Form.Item>
 
+          <Form.Item label="Hire Date" name="hireDate"
+            rules={[{ required: true, message: 'Please choose a hire date' }]}>
+            <DatePicker inputReadOnly style={{ width: '100%' }}
+              disabledDate={(d) => d && d.isAfter(dayjs(), 'day')} />
+          </Form.Item>
+          
           {!editing && (
             <Form.Item
               label="Password" name="password"
